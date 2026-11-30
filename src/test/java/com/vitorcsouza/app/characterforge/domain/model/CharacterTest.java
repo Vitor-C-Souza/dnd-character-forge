@@ -77,4 +77,75 @@ class CharacterTest {
         assertEquals(5, character.getLevel());
         assertEquals(3, character.getProficiencyBonus());
     }
+
+    @Test
+    void shouldUpdateBasicDetailsAndPreserveLevelAndAbilityScores() {
+        Character character = createSampleCharacter();
+        character.updateLevel(5);
+        character.updateAbilityScores(new AbilityScores(18, 14, 16, 10, 12, 8));
+
+        character.updateDetails(
+                "  Thorin, o Bravo  ",
+                CharacterSpecies.DWARF,
+                CharacterClass.PALADIN,
+                CharacterBackground.SOLDIER
+        );
+
+        assertEquals("Thorin, o Bravo", character.getName());
+        assertEquals(CharacterSpecies.DWARF, character.getSpecies());
+        assertEquals(CharacterClass.PALADIN, character.getCharacterClass());
+        assertEquals(CharacterBackground.SOLDIER, character.getBackground());
+        assertEquals(5, character.getLevel());
+        assertEquals(3, character.getProficiencyBonus());
+        assertEquals(new AbilityScores(18, 14, 16, 10, 12, 8), character.getAbilityScores());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void shouldRejectBlankNameWhenUpdatingDetails(String blankName) {
+        Character character = createSampleCharacter();
+        String originalName = character.getName();
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> character.updateDetails(
+                        blankName,
+                        CharacterSpecies.DWARF,
+                        CharacterClass.PALADIN,
+                        CharacterBackground.SOLDIER
+                )
+        );
+        assertEquals(originalName, character.getName());
+    }
+
+    @Test
+    void shouldRejectNameLongerThanHundredCharactersWhenUpdatingDetails() {
+        Character character = createSampleCharacter();
+        String tooLongName = "A".repeat(101);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> character.updateDetails(
+                        tooLongName,
+                        CharacterSpecies.DWARF,
+                        CharacterClass.PALADIN,
+                        CharacterBackground.SOLDIER
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectNullEnumWhenUpdatingDetails() {
+        Character character = createSampleCharacter();
+
+        assertThrows(
+                NullPointerException.class,
+                () -> character.updateDetails(
+                        "Thorin",
+                        null,
+                        CharacterClass.PALADIN,
+                        CharacterBackground.SOLDIER
+                )
+        );
+    }
 }

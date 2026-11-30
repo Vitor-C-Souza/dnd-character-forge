@@ -6,6 +6,7 @@ import com.vitorcsouza.app.characterforge.domain.model.CharacterClass;
 import com.vitorcsouza.app.characterforge.domain.model.CharacterSpecies;
 import com.vitorcsouza.app.characterforge.dto.request.AbilityScoresRequest;
 import com.vitorcsouza.app.characterforge.dto.request.CreateCharacterRequest;
+import com.vitorcsouza.app.characterforge.dto.request.UpdateCharacterDetailsRequest;
 import com.vitorcsouza.app.characterforge.dto.request.UpdateLevelRequest;
 import com.vitorcsouza.app.characterforge.dto.response.CharacterResponse;
 import com.vitorcsouza.app.characterforge.service.CharacterApplicationService;
@@ -332,6 +333,117 @@ class CharacterControllerTest {
                                   "level": 5
                                 }
                                 """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Resource Not Found"));
+    }
+
+    @Test
+    void shouldUpdateCharacterDetailsSuccessfully() throws Exception {
+        UUID id = UUID.randomUUID();
+        UpdateCharacterDetailsRequest request = new UpdateCharacterDetailsRequest(
+                "Thorin, o Bravo",
+                CharacterSpecies.DWARF,
+                CharacterClass.PALADIN,
+                CharacterBackground.SOLDIER
+        );
+        CharacterResponse response = new CharacterResponse(
+                id,
+                "Thorin, o Bravo",
+                CharacterSpecies.DWARF,
+                CharacterClass.PALADIN,
+                CharacterBackground.SOLDIER,
+                5,
+                3,
+                new CharacterResponse.AbilityScoresResponse(18, 14, 16, 10, 12, 8),
+                Instant.now(),
+                Instant.now()
+        );
+
+        given(characterApplicationService.updateDetails(eq(id), any(UpdateCharacterDetailsRequest.class)))
+                .willReturn(response);
+
+        mockMvc.perform(put("/api/v1/characters/{id}/details", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id.toString()))
+                .andExpect(jsonPath("$.name").value("Thorin, o Bravo"))
+                .andExpect(jsonPath("$.species").value("DWARF"))
+                .andExpect(jsonPath("$.characterClass").value("PALADIN"))
+                .andExpect(jsonPath("$.background").value("SOLDIER"))
+                .andExpect(jsonPath("$.level").value(5))
+                .andExpect(jsonPath("$.proficiencyBonus").value(3));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            """
+                    {
+                      "name": "",
+                      "species": "DWARF",
+                      "characterClass": "PALADIN",
+                      "background": "SOLDIER"
+                    }
+                    """,
+            """
+                    {
+                      "name": "Thorin",
+                      "species": "INVALID_SPECIES",
+                      "characterClass": "PALADIN",
+                      "background": "SOLDIER"
+                    }
+                    """,
+            """
+                    {
+                      "name": "Thorin",
+                      "species": "DWARF",
+                      "characterClass": "INVALID_CLASS",
+                      "background": "SOLDIER"
+                    }
+                    """,
+            """
+                    {
+                      "name": "Thorin",
+                      "species": "DWARF",
+                      "characterClass": "PALADIN",
+                      "background": "INVALID_BG"
+                    }
+                    """,
+            """
+                    {
+                      "name": "Thorin",
+                      "species": "DWARF",
+                      "characterClass": "PALADIN"
+                    }
+                    """
+    })
+    void shouldReturnBadRequestWhenUpdatingDetailsWithInvalidPayload(String invalidPayload) throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(put("/api/v1/characters/{id}/details", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalidPayload))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(characterApplicationService);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingDetailsOfNonExistentCharacter() throws Exception {
+        UUID id = UUID.randomUUID();
+        UpdateCharacterDetailsRequest request = new UpdateCharacterDetailsRequest(
+                "Thorin, o Bravo",
+                CharacterSpecies.DWARF,
+                CharacterClass.PALADIN,
+                CharacterBackground.SOLDIER
+        );
+
+        given(characterApplicationService.updateDetails(eq(id), any(UpdateCharacterDetailsRequest.class)))
+                .willThrow(new EntityNotFoundException("Character not found with id: " + id));
+
+        mockMvc.perform(put("/api/v1/characters/{id}/details", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Resource Not Found"));
     }

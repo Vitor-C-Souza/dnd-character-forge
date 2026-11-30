@@ -37,6 +37,7 @@ Request.
 | **Specification**             | Interface funcional `Specification<T>` com composição booleana (`and`, `or`, `not`) e regras de domínio (`CharacterClassSpecification`, `MinimumLevelSpecification`, `MinimumStrengthSpecification`) |
 | **API REST e exceções**       | `CharacterController` (`/api/v1/characters`), DTOs de entrada/saída e `GlobalExceptionHandler` padronizado com RFC 7807 (`ProblemDetail`)                                                            |
 | **Progressão de nível**       | Atualização de nível de `1` a `20` via `PATCH /api/v1/characters/{id}/level`, com validação no domínio e recálculo automático do bônus de proficiência                                              |
+| **Edição dos dados básicos** | Atualização de nome, espécie, classe e antecedente por `PUT /api/v1/characters/{id}/details`, com validação no DTO e no domínio, preservando nível e atributos |
 | **Persistência e infra**      | MySQL 8.4, Flyway (`V1__CREATE_TABLE.sql`), Dockerfile multi-stage e Docker Compose com health checks                                                                                                |
 | **Qualidade e CI**            | Testes unitários (JUnit 5/Mockito) e de integração com MySQL real (Surefire/Failsafe), JaCoCo e pipeline GitHub Actions + SonarCloud                                                                 |
 | **Strategy e Selector**       | `AttributeGenerationStrategy` (`ManualAssignmentStrategy`, `StandardArrayStrategy` e `PointBuyStrategy`), escolhida pelo `AttributeGenerationService` via `AttributeGenerationMode`                  |
@@ -169,6 +170,7 @@ boolean isEligible = heavyArmorEligible.isSatisfiedBy(character); // true
 | `GET`    | `/api/v1/characters/{id}`                | Busca um personagem ativo por UUID                               |
 | `PATCH`  | `/api/v1/characters/{id}/ability-scores` | Atualiza os atributos de um personagem existente                 |
 | `PATCH`  | `/api/v1/characters/{id}/level`          | Atualiza o nível do personagem (`1` a `20`) e recalcula o bônus de proficiência |
+| `PUT`    | `/api/v1/characters/{id}/details`      | Atualiza nome, espécie, classe e antecedente do personagem |
 | `DELETE` | `/api/v1/characters/{id}`                | Realiza a exclusão lógica (soft delete) do personagem            |
 
 ### Exemplo: criação com Point Buy
@@ -209,6 +211,24 @@ curl -X PATCH http://localhost:8080/api/v1/characters/<character-id>/level \
 
 A resposta inclui o personagem atualizado, por exemplo `"level": 5` e `"proficiencyBonus": 3`. Valores fora do intervalo ou ausentes são rejeitados com HTTP `400`; um UUID inexistente retorna HTTP `404`.
 
+### Exemplo: atualizar os dados básicos de um personagem
+
+O endpoint `PUT /api/v1/characters/{id}/details` atualiza os quatro campos de identificação da ficha. Como é uma operação `PUT`, todos os campos são obrigatórios: `name`, `species`, `characterClass` e `background`. O nome não pode ser vazio e aceita até 100 caracteres; os demais campos devem corresponder aos valores válidos dos enums da API.
+
+A atualização não altera o nível nem os atributos do personagem. Depois da operação, os novos dados também são retornados pelas consultas `GET /api/v1/characters/{id}` e `GET /api/v1/characters`.
+
+~~~bash
+curl -X PUT http://localhost:8080/api/v1/characters/<character-id>/details \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Thorin, o Bravo",
+    "species": "DWARF",
+    "characterClass": "PALADIN",
+    "background": "SOLDIER"
+  }'
+~~~
+
+Um UUID inexistente retorna HTTP `404`. Campos ausentes, valores inválidos ou dados que não atendem às validações retornam HTTP `400`.
 A documentação interativa fica disponível no Swagger UI (veja [Endereços locais](#endereços-locais)).
 
 ## Executar localmente

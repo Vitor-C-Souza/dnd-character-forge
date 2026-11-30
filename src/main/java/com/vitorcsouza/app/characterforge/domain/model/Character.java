@@ -59,21 +59,8 @@ public class Character extends BaseEntity {
             CharacterBackground background,
             AbilityScores scores
     ) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Character name cannot be null or blank"
-            );
-        }
 
-        String trimmedName = name.trim();
-
-        if (trimmedName.length() > 100) {
-            throw new IllegalArgumentException(
-                    "Character name cannot exceed 100 characters"
-            );
-        }
-
-        this.name = trimmedName;
+        this.name = validateAndNormalizeName(name);
 
         this.species = Objects.requireNonNull(
                 species, "Character species cannot be null"
@@ -90,6 +77,24 @@ public class Character extends BaseEntity {
         this.level = 1;
 
         updateAbilityScores(scores);
+    }
+
+    private static String validateAndNormalizeName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Character name cannot be null or blank"
+            );
+        }
+
+        String trimmedName = name.trim();
+
+        if (trimmedName.length() > 100) {
+            throw new IllegalArgumentException(
+                    "Character name cannot exceed 100 characters"
+            );
+        }
+
+        return trimmedName;
     }
 
     public AbilityScores getAbilityScores() {
@@ -119,5 +124,28 @@ public class Character extends BaseEntity {
         }
 
         this.level = level;
+    }
+
+    public void updateDetails(
+            String name,
+            CharacterSpecies species,
+            CharacterClass characterClass,
+            CharacterBackground background
+    ) {
+        String normalizedName = validateAndNormalizeName(name);
+        CharacterSpecies validSpecies = Objects.requireNonNull(
+                species, "Character species cannot be null"
+        );
+        CharacterClass validCharacterClass = Objects.requireNonNull(
+                characterClass, "Character class cannot be null"
+        );
+        CharacterBackground validBackground = Objects.requireNonNull(
+                background, "Character background cannot be null"
+        );
+
+        this.name = normalizedName;
+        this.species = validSpecies;
+        this.characterClass = validCharacterClass;
+        this.background = validBackground;
     }
 }
