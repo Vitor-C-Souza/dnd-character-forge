@@ -162,4 +162,49 @@ class CharacterApiIT extends AbstractIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Invalid Request Argument"));
     }
+
+    @Test
+    void shouldProgressCharacterLevelAndPersistProficiencyBonusEndToEnd() throws Exception {
+        String characterName = "Level-Up-" + UUID.randomUUID();
+
+        CreateCharacterRequest createRequest = new CreateCharacterRequest(
+                characterName,
+                CharacterSpecies.HUMAN,
+                CharacterClass.FIGHTER,
+                CharacterBackground.SOLDIER,
+                AttributeGenerationMode.STANDARD_ARRAY,
+                new AbilityScoresRequest(15, 14, 13, 12, 10, 8)
+        );
+
+        String createdJson = mockMvc.perform(post(BASE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createRequest)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.level").value(1))
+                .andExpect(jsonPath("$.proficiencyBonus").value(2))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String createdId = objectMapper.readTree(createdJson).get("id").asText();
+
+        mockMvc.perform(patch(BASE + "/{id}/level", createdId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "level": 5
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(createdId))
+                .andExpect(jsonPath("$.level").value(5))
+                .andExpect(jsonPath("$.proficiencyBonus").value(3));
+
+        mockMvc.perform(get(BASE + "/{id}", createdId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(createdId))
+                .andExpect(jsonPath("$.name").value(characterName))
+                .andExpect(jsonPath("$.level").value(5))
+                .andExpect(jsonPath("$.proficiencyBonus").value(3));
+    }
 }

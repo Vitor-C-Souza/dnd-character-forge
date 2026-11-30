@@ -2,6 +2,7 @@ package com.vitorcsouza.app.characterforge.controller;
 
 import com.vitorcsouza.app.characterforge.dto.request.AbilityScoresRequest;
 import com.vitorcsouza.app.characterforge.dto.request.CreateCharacterRequest;
+import com.vitorcsouza.app.characterforge.dto.request.UpdateLevelRequest;
 import com.vitorcsouza.app.characterforge.dto.response.CharacterResponse;
 import com.vitorcsouza.app.characterforge.service.CharacterApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -72,5 +73,17 @@ public class CharacterController {
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         service.softDelete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/level")
+    @Operation(summary = "Update character level", description = "Updates the level (1 to 20) of an existing character and recalculates derived proficiency bonus.")
+    @ApiResponse(responseCode = "200", description = "Character level updated successfully")
+    @ApiResponse(responseCode = "400", description = "Invalid level value")
+    @ApiResponse(responseCode = "404", description = "Character not found")
+    public ResponseEntity<CharacterResponse> updateLevel(
+            @PathVariable UUID id,
+            @RequestBody @Valid UpdateLevelRequest request
+    ) {
+        return ResponseEntity.ok(service.updateLevel(id, request));
     }
 }

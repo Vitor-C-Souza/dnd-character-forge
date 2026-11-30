@@ -110,4 +110,14 @@ public class Character extends BaseEntity {
     public int getProficiencyBonus() {
         return ProficiencyBonus.calculate(level);
     }
+
+    public void updateLevel(int level) {
+        if (level < 1 || level > 20) {
+            throw new IllegalArgumentException(
+                    "Character level must be between 1 and 20"
+            );
+        }
+
+        this.level = level;
+    }
 }

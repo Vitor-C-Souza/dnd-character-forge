@@ -6,11 +6,14 @@ import com.vitorcsouza.app.characterforge.domain.model.CharacterClass;
 import com.vitorcsouza.app.characterforge.domain.model.CharacterSpecies;
 import com.vitorcsouza.app.characterforge.dto.request.AbilityScoresRequest;
 import com.vitorcsouza.app.characterforge.dto.request.CreateCharacterRequest;
+import com.vitorcsouza.app.characterforge.dto.request.UpdateLevelRequest;
 import com.vitorcsouza.app.characterforge.dto.response.CharacterResponse;
 import com.vitorcsouza.app.characterforge.service.CharacterApplicationService;
 import com.vitorcsouza.app.characterforge.service.strategy.AttributeGenerationMode;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -251,5 +254,85 @@ class CharacterControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(characterApplicationService);
+    }
+
+    @Test
+    void shouldUpdateCharacterLevelAndReturnUpdatedProficiencyBonus() throws Exception {
+        UUID id = UUID.randomUUID();
+        CharacterResponse response = new CharacterResponse(
+                id,
+                "Aragorn",
+                CharacterSpecies.HUMAN,
+                CharacterClass.FIGHTER,
+                CharacterBackground.SOLDIER,
+                5,
+                3,
+                new CharacterResponse.AbilityScoresResponse(15, 14, 13, 12, 10, 8),
+                Instant.now(),
+                Instant.now()
+        );
+
+        given(characterApplicationService.updateLevel(eq(id), any(UpdateLevelRequest.class)))
+                .willReturn(response);
+
+        mockMvc.perform(patch("/api/v1/characters/{id}/level", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "level": 5
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id.toString()))
+                .andExpect(jsonPath("$.level").value(5))
+                .andExpect(jsonPath("$.proficiencyBonus").value(3));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            """
+                    {
+                      "level": 0
+                    }
+                    """,
+            """
+                    {
+                      "level": 21
+                    }
+                    """,
+            """
+                    {
+                      "level": null
+                    }
+                    """
+    })
+    void shouldReturnBadRequestWhenLevelIsInvalid(String invalidBody) throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(patch("/api/v1/characters/{id}/level", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalidBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation Failed"));
+
+        verifyNoInteractions(characterApplicationService);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingLevelOfNonExistentCharacter() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        given(characterApplicationService.updateLevel(eq(id), any(UpdateLevelRequest.class)))
+                .willThrow(new EntityNotFoundException("Character not found with id: " + id));
+
+        mockMvc.perform(patch("/api/v1/characters/{id}/level", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "level": 5
+                                }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Resource Not Found"));
     }
 }

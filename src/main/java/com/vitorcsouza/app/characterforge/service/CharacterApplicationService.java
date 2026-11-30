@@ -4,6 +4,7 @@ import com.vitorcsouza.app.characterforge.domain.model.AbilityScores;
 import com.vitorcsouza.app.characterforge.domain.model.Character;
 import com.vitorcsouza.app.characterforge.dto.request.AbilityScoresRequest;
 import com.vitorcsouza.app.characterforge.dto.request.CreateCharacterRequest;
+import com.vitorcsouza.app.characterforge.dto.request.UpdateLevelRequest;
 import com.vitorcsouza.app.characterforge.dto.response.CharacterResponse;
 import com.vitorcsouza.app.characterforge.repository.CharacterRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -85,5 +86,15 @@ public class CharacterApplicationService {
                 dto.wisdom(),
                 dto.charisma()
         );
+    }
+
+    @Transactional
+    public CharacterResponse updateLevel(UUID id, UpdateLevelRequest request) {
+        Character character = characterRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(CHARACTER_NOT_FOUND_MSG + id));
+
+        character.updateLevel(request.level());
+        Character updated = characterRepository.save(character);
+        return CharacterResponse.fromDomain(updated);
     }
 }

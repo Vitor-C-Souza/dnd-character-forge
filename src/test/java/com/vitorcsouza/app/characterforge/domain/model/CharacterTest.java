@@ -2,10 +2,26 @@ package com.vitorcsouza.app.characterforge.domain.model;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CharacterTest {
+
+    private Character createSampleCharacter() {
+        AbilityScores scores = new AbilityScores(15, 14, 13, 12, 10, 8);
+        return new Character(
+                "Aragorn",
+                CharacterSpecies.HUMAN,
+                CharacterClass.FIGHTER,
+                CharacterBackground.SOLDIER,
+                scores
+        );
+    }
 
     @Test
     @DisplayName("Should return proficiency bonus 2 for a newly created level 1 character")
@@ -22,5 +38,43 @@ class CharacterTest {
 
         assertThat(character.getLevel()).isEqualTo(1);
         assertThat(character.getProficiencyBonus()).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "1, 2",
+            "4, 2",
+            "5, 3",
+            "8, 3",
+            "9, 4",
+            "12, 4",
+            "13, 5",
+            "16, 5",
+            "17, 6",
+            "20, 6"
+    })
+    void shouldUpdateLevelAndDeriveProficiencyBonus(int targetLevel, int expectedBonus) {
+        Character character = createSampleCharacter();
+
+        character.updateLevel(targetLevel);
+
+        assertEquals(targetLevel, character.getLevel());
+        assertEquals(expectedBonus, character.getProficiencyBonus());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-5, -1, 0, 21, 99})
+    void shouldRejectLevelOutsideValidRangeAndKeepCurrentLevel(int invalidLevel) {
+        Character character = createSampleCharacter();
+        character.updateLevel(5);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> character.updateLevel(invalidLevel)
+        );
+
+        assertEquals("Character level must be between 1 and 20", exception.getMessage());
+        assertEquals(5, character.getLevel());
+        assertEquals(3, character.getProficiencyBonus());
     }
 }
