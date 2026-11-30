@@ -4,6 +4,7 @@ import com.vitorcsouza.app.characterforge.domain.model.AbilityScores;
 import com.vitorcsouza.app.characterforge.domain.model.Character;
 import com.vitorcsouza.app.characterforge.dto.request.AbilityScoresRequest;
 import com.vitorcsouza.app.characterforge.dto.request.CreateCharacterRequest;
+import com.vitorcsouza.app.characterforge.dto.request.UpdateCharacterDetailsRequest;
 import com.vitorcsouza.app.characterforge.dto.request.UpdateLevelRequest;
 import com.vitorcsouza.app.characterforge.dto.response.CharacterResponse;
 import com.vitorcsouza.app.characterforge.repository.CharacterRepository;
@@ -94,6 +95,22 @@ public class CharacterApplicationService {
                 .orElseThrow(() -> new EntityNotFoundException(CHARACTER_NOT_FOUND_MSG + id));
 
         character.updateLevel(request.level());
+        Character updated = characterRepository.save(character);
+        return CharacterResponse.fromDomain(updated);
+    }
+
+    @Transactional
+    public CharacterResponse updateDetails(UUID id, UpdateCharacterDetailsRequest request) {
+        Character character = characterRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(CHARACTER_NOT_FOUND_MSG + id));
+
+        character.updateDetails(
+                request.name(),
+                request.species(),
+                request.characterClass(),
+                request.background()
+        );
+
         Character updated = characterRepository.save(character);
         return CharacterResponse.fromDomain(updated);
     }

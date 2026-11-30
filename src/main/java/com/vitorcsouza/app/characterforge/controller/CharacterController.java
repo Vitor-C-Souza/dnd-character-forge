@@ -2,6 +2,7 @@ package com.vitorcsouza.app.characterforge.controller;
 
 import com.vitorcsouza.app.characterforge.dto.request.AbilityScoresRequest;
 import com.vitorcsouza.app.characterforge.dto.request.CreateCharacterRequest;
+import com.vitorcsouza.app.characterforge.dto.request.UpdateCharacterDetailsRequest;
 import com.vitorcsouza.app.characterforge.dto.request.UpdateLevelRequest;
 import com.vitorcsouza.app.characterforge.dto.response.CharacterResponse;
 import com.vitorcsouza.app.characterforge.service.CharacterApplicationService;
@@ -85,5 +86,17 @@ public class CharacterController {
             @RequestBody @Valid UpdateLevelRequest request
     ) {
         return ResponseEntity.ok(service.updateLevel(id, request));
+    }
+
+    @PutMapping("/{id}/details")
+    @Operation(summary = "Update character basic details", description = "Updates name, species, characterClass, and background of an existing character while preserving level and ability scores.")
+    @ApiResponse(responseCode = "200", description = "Character details updated successfully")
+    @ApiResponse(responseCode = "400", description = "Invalid character details payload")
+    @ApiResponse(responseCode = "404", description = "Character not found")
+    public ResponseEntity<CharacterResponse> updateDetails(
+            @PathVariable UUID id,
+            @RequestBody @Valid UpdateCharacterDetailsRequest request
+    ) {
+        return ResponseEntity.ok(service.updateDetails(id, request));
     }
 }

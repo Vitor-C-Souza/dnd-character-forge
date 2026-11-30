@@ -7,6 +7,7 @@ import com.vitorcsouza.app.characterforge.domain.model.CharacterClass;
 import com.vitorcsouza.app.characterforge.domain.model.CharacterSpecies;
 import com.vitorcsouza.app.characterforge.dto.request.AbilityScoresRequest;
 import com.vitorcsouza.app.characterforge.dto.request.CreateCharacterRequest;
+import com.vitorcsouza.app.characterforge.dto.request.UpdateCharacterDetailsRequest;
 import com.vitorcsouza.app.characterforge.service.strategy.AttributeGenerationMode;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -206,5 +207,84 @@ class CharacterApiIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.name").value(characterName))
                 .andExpect(jsonPath("$.level").value(5))
                 .andExpect(jsonPath("$.proficiencyBonus").value(3));
+    }
+
+    @Test
+    void shouldUpdateCharacterDetailsWhilePreservingLevelAndAbilityScoresEndToEnd() throws Exception {
+        String initialName = "Initial-" + UUID.randomUUID();
+        CreateCharacterRequest createRequest = new CreateCharacterRequest(
+                initialName,
+                CharacterSpecies.HUMAN,
+                CharacterClass.FIGHTER,
+                CharacterBackground.SOLDIER,
+                AttributeGenerationMode.STANDARD_ARRAY,
+                new AbilityScoresRequest(15, 14, 13, 12, 10, 8)
+        );
+
+        String createdJson = mockMvc.perform(post(BASE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createRequest)))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String id = objectMapper.readTree(createdJson).get("id").asText();
+
+        mockMvc.perform(patch(BASE + "/{id}/level", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "level": 5
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(patch(BASE + "/{id}/ability-scores", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "strength": 18,
+                                  "dexterity": 14,
+                                  "constitution": 16,
+                                  "intelligence": 10,
+                                  "wisdom": 12,
+                                  "charisma": 8
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        UpdateCharacterDetailsRequest detailsRequest = new UpdateCharacterDetailsRequest(
+                "Thorin, o Bravo",
+                CharacterSpecies.DWARF,
+                CharacterClass.PALADIN,
+                CharacterBackground.SOLDIER
+        );
+
+        mockMvc.perform(put(BASE + "/{id}/details", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(detailsRequest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.name").value("Thorin, o Bravo"))
+                .andExpect(jsonPath("$.species").value("DWARF"))
+                .andExpect(jsonPath("$.characterClass").value("PALADIN"))
+                .andExpect(jsonPath("$.background").value("SOLDIER"))
+                .andExpect(jsonPath("$.level").value(5))
+                .andExpect(jsonPath("$.proficiencyBonus").value(3))
+                .andExpect(jsonPath("$.abilityScores.strength").value(18))
+                .andExpect(jsonPath("$.abilityScores.constitution").value(16));
+
+        mockMvc.perform(get(BASE + "/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Thorin, o Bravo"))
+                .andExpect(jsonPath("$.species").value("DWARF"))
+                .andExpect(jsonPath("$.characterClass").value("PALADIN"))
+                .andExpect(jsonPath("$.level").value(5))
+                .andExpect(jsonPath("$.abilityScores.strength").value(18));
+
+        mockMvc.perform(get(BASE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + id + "')].name").value("Thorin, o Bravo"));
     }
 }
