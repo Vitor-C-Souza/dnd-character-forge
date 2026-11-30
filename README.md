@@ -36,6 +36,7 @@ Request.
 | **Factory**                   | `CharacterFactory`: encapsula a criação validada de `Character` na camada de serviço                                                                                                                 |
 | **Specification**             | Interface funcional `Specification<T>` com composição booleana (`and`, `or`, `not`) e regras de domínio (`CharacterClassSpecification`, `MinimumLevelSpecification`, `MinimumStrengthSpecification`) |
 | **API REST e exceções**       | `CharacterController` (`/api/v1/characters`), DTOs de entrada/saída e `GlobalExceptionHandler` padronizado com RFC 7807 (`ProblemDetail`)                                                            |
+| **Progressão de nível**       | Atualização de nível de `1` a `20` via `PATCH /api/v1/characters/{id}/level`, com validação no domínio e recálculo automático do bônus de proficiência                                              |
 | **Persistência e infra**      | MySQL 8.4, Flyway (`V1__CREATE_TABLE.sql`), Dockerfile multi-stage e Docker Compose com health checks                                                                                                |
 | **Qualidade e CI**            | Testes unitários (JUnit 5/Mockito) e de integração com MySQL real (Surefire/Failsafe), JaCoCo e pipeline GitHub Actions + SonarCloud                                                                 |
 | **Strategy e Selector**       | `AttributeGenerationStrategy` (`ManualAssignmentStrategy`, `StandardArrayStrategy` e `PointBuyStrategy`), escolhida pelo `AttributeGenerationService` via `AttributeGenerationMode`                  |
@@ -167,6 +168,7 @@ boolean isEligible = heavyArmorEligible.isSatisfiedBy(character); // true
 | `GET`    | `/api/v1/characters`                     | Lista os personagens ativos (não excluídos logicamente)          |
 | `GET`    | `/api/v1/characters/{id}`                | Busca um personagem ativo por UUID                               |
 | `PATCH`  | `/api/v1/characters/{id}/ability-scores` | Atualiza os atributos de um personagem existente                 |
+| `PATCH`  | `/api/v1/characters/{id}/level`          | Atualiza o nível do personagem (`1` a `20`) e recalcula o bônus de proficiência |
 | `DELETE` | `/api/v1/characters/{id}`                | Realiza a exclusão lógica (soft delete) do personagem            |
 
 ### Exemplo: criação com Point Buy
@@ -192,6 +194,21 @@ curl -X POST http://localhost:8080/api/v1/characters \
     }
   }'
 ~~~
+
+### Exemplo: atualizar o nível de um personagem
+
+O endpoint aceita níveis de `1` a `20`. O bônus de proficiência é derivado do novo nível e retornado atualizado na resposta; ele não precisa ser enviado pelo cliente.
+
+~~~bash
+curl -X PATCH http://localhost:8080/api/v1/characters/<character-id>/level \
+  -H "Content-Type: application/json" \
+  -d '{
+    "level": 5
+  }'
+~~~
+
+A resposta inclui o personagem atualizado, por exemplo `"level": 5` e `"proficiencyBonus": 3`. Valores fora do intervalo ou ausentes são rejeitados com HTTP `400`; um UUID inexistente retorna HTTP `404`.
+
 A documentação interativa fica disponível no Swagger UI (veja [Endereços locais](#endereços-locais)).
 
 ## Executar localmente
